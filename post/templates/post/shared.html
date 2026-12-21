@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% with author=post.user.name|default:post.user.username|default:"Someone" %}
+    {% with summary=post.content|default:"A post shared on Inspirit."|truncatechars:200 %}
+    <title>{{ author }} on Inspirit</title>
+    <meta name="description" content="{{ summary }}">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Inspirit">
+    <meta property="og:title" content="{{ author }} on Inspirit">
+    <meta property="og:description" content="{{ summary }}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% if image %}<meta property="og:image" content="{{ image }}">{% endif %}
+    <meta name="twitter:card" content="{% if image %}summary_large_image{% else %}summary{% endif %}">
+    <meta name="twitter:title" content="{{ author }} on Inspirit">
+    <meta name="twitter:description" content="{{ summary }}">
+    {% if image %}<meta name="twitter:image" content="{{ image }}">{% endif %}
+    <style>
+        :root { --bg: #F8F2E9; --card: #FFFDF9; --text: #4A4744; --muted: #8A8580; --line: #E8DCC8; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+               font-family: Georgia, 'Times New Roman', serif; display: flex; justify-content: center; padding: 32px 16px; }
+        .card { align-self: flex-start; width: 100%; max-width: 560px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px; }
+        .label { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin: 0 0 16px; text-align: center; }
+        .author { font-weight: bold; font-size: 18px; margin: 0; }
+        .date { color: var(--muted); font-size: 14px; margin: 4px 0 16px; }
+        .content { font-size: 17px; line-height: 1.6; white-space: pre-line; }
+        .media img, .media video { width: 100%; border-radius: 12px; margin-top: 12px; }
+        .memorial { display: block; margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 12px;
+                    color: var(--text); text-decoration: none; text-align: center; }
+        .memorial strong { display: block; font-size: 18px; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <p class="label">Shared on Inspirit</p>
+        <p class="author">{{ author }}</p>
+        <p class="date">{{ post.created_at|date:"F j, Y" }}</p>
+        {% if post.content %}<p class="content">{{ post.content }}</p>{% endif %}
+        <div class="media">
+            {% for item in media %}
+                {% if item.is_video %}<video src="{{ item.url }}" controls playsinline></video>
+                {% else %}<img src="{{ item.url }}" alt="Photo shared by {{ author }}">{% endif %}
+            {% endfor %}
+        </div>
+        {% if memorial_url %}
+        <a class="memorial" href="{{ memorial_url }}">In loving memory of <strong>{{ post.memorial.full_name }}</strong></a>
+        {% endif %}
+    </main>
+</body>
+</html>
+{% endwith %}{% endwith %}

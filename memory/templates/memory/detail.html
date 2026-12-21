@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ memory.title }} - In Memory of {{ person.full_name }}</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .person-info {
+            background: #f8f9ff;
+            padding: 20px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+        .memory-content {
+            padding: 30px;
+        }
+        .memory-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .memory-images img {
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .date-badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+        h1 { margin: 0; font-size: 2.5em; }
+        h2 { color: #333; margin-top: 0; }
+        .person-name { font-size: 1.3em; margin-bottom: 10px; }
+        .person-dates { color: #666; font-style: italic; }
+        .description { line-height: 1.6; color: #444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{ memory.title }}</h1>
+            <p>A memory of {{ person.full_name }}</p>
+        </div>
+        
+        <div class="person-info">
+            <div class="person-name"><strong>{{ person.full_name }}</strong></div>
+            {% if person.date_of_birth or person.date_of_death %}
+            <div class="person-dates">
+                {% if person.date_of_birth %}{{ person.date_of_birth|date:"F j, Y" }}{% endif %}
+                {% if person.date_of_death %} - {{ person.date_of_death|date:"F j, Y" }}{% endif %}
+            </div>
+            {% endif %}
+            {% if person.description %}
+            <p style="margin-top: 15px;">{{ person.description }}</p>
+            {% endif %}
+        </div>
+        
+        <div class="memory-content">
+            <div class="date-badge">{{ memory.date_of_memory|date:"F j, Y" }}</div>
+            <h2>Memory</h2>
+            <div class="description">{{ memory.description|linebreaks }}</div>
+            
+            {% if images %}
+            <div class="memory-images">
+                {% for image in images %}
+                <img src="{{ api_base_url }}{{ image.image.url }}" alt="Memory image" loading="lazy">
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

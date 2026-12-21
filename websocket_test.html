@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Chat File Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .connection-status {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .connected { background-color: #d4edda; color: #155724; }
+        .disconnected { background-color: #f8d7da; color: #721c24; }
+        .connecting { background-color: #fff3cd; color: #856404; }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input, button {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .file-upload {
+            border: 2px dashed #ddd;
+            padding: 20px;
+            text-align: center;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        
+        .file-upload.drag-over {
+            border-color: #007bff;
+            background-color: #f8f9fa;
+        }
+        
+        .messages {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 15px;
+            background-color: #fafafa;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        
+        .message {
+            margin-bottom: 10px;
+            padding: 8px;
+            border-radius: 5px;
+            background-color: white;
+            border-left: 3px solid #007bff;
+        }
+        
+        .message-header {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .message-content {
+            font-size: 14px;
+        }
+        
+        .file-link {
+            color: #007bff;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .log {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 3px;
+            padding: 10px;
+            height: 150px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>WebSocket Chat File Upload Test</h1>
+        
+        <div id="status" class="connection-status disconnected">
+            ❌ Disconnected
+        </div>
+        
+        <div class="form-group">
+            <label for="serverUrl">Server URL:</label>
+            <input type="text" id="serverUrl" value="ws://localhost:8000/ws/users/chat" placeholder="ws://localhost:8000/ws/users/chat">
+        </div>
+        
+        <div class="form-group">
+            <label for="roomId">Room ID:</label>
+            <input type="number" id="roomId" value="1" placeholder="Enter room ID">
+        </div>
+        
+        <div class="form-group">
+            <label for="jwtToken">JWT Token:</label>
+            <input type="text" id="jwtToken" placeholder="Enter your JWT token">
+        </div>
+        
+        <button id="connectBtn" onclick="connectWebSocket()">Connect</button>
+        <button id="disconnectBtn" onclick="disconnectWebSocket()" disabled>Disconnect</button>
+        
+        <hr>
+        
+        <h3>Send Text Message</h3>
+        <div class="form-group">
+            <input type="text" id="messageText" placeholder="Type your message..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendTextMessage()" disabled id="sendMsgBtn">Send Message</button>
+        </div>
+        
+        <h3>Send File</h3>
+        <div class="file-upload" id="fileUpload" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            <p>Drag & drop files here or click to select</p>
+            <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(event)" multiple>
+            <button onclick="document.getElementById('fileInput').click()" disabled id="selectFileBtn">Select Files</button>
+        </div>
+        
+        <h3>Messages</h3>
+        <div class="messages" id="messages"></div>
+        
+        <h3>Debug Log</h3>
+        <div class="log" id="log"></div>
+    </div>
+
+    <script>
+        let websocket = null;
+        let isConnected = false;
+        
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `[${timestamp}] ${message}\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function updateStatus(status, message) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `connection-status ${status}`;
+            statusDiv.innerHTML = message;
+        }
+        
+        function connectWebSocket() {
+            const serverUrl = document.getElementById('serverUrl').value.trim();
+            const roomId = document.getElementById('roomId').value.trim();
+            const jwtToken = document.getElementById('jwtToken').value.trim();
+            
+            if (!serverUrl || !roomId || !jwtToken) {
+                alert('Please fill in all connection details');
+                return;
+            }
+            
+            const wsUrl = `${serverUrl}/${roomId}/?token=${jwtToken}`;
+            log(`Connecting to: ${wsUrl}`);
+            
+            updateStatus('connecting', '🔄 Connecting...');
+            
+            try {
+                websocket = new WebSocket(wsUrl);
+                
+                websocket.onopen = function(event) {
+                    log('✅ WebSocket connected successfully');
+                    updateStatus('connected', '✅ Connected');
+                    isConnected = true;
+                    
+                    document.getElementById('connectBtn').disabled = true;
+                    document.getElementById('disconnectBtn').disabled = false;
+                    document.getElementById('sendMsgBtn').disabled = false;
+                    document.getElementById('selectFileBtn').disabled = false;
+                };
+                
+                websocket.onmessage = function(event) {
+                    log(`📨 Received message: ${event.data}`);
+                    
+                    try {
+                        const data = JSON.parse(event.data);
+                        displayMessage(data);
+                    } catch (e) {
+                        log(`❌ Failed to parse message: ${e.message}`);
+                    }
+                };
+                
+                websocket.onclose = function(event) {
+                    log(`🔌 WebSocket closed. Code: ${event.code}, Reason: ${event.reason}`);
+                    updateStatus('disconnected', '❌ Disconnected');
+                    isConnected = false;
+                    
+                    document.getElementById('connectBtn').disabled = false;
+                    document.getElementById('disconnectBtn').disabled = true;
+                    document.getElementById('sendMsgBtn').disabled = true;
+                    document.getElementById('selectFileBtn').disabled = true;
+                };
+                
+                websocket.onerror = function(error) {
+                    log(`❌ WebSocket error: ${error}`);
+                    updateStatus('disconnected', '❌ Connection Error');
+                };
+                
+            } catch (error) {
+                log(`❌ Connection failed: ${error.message}`);
+                updateStatus('disconnected', '❌ Connection Failed');
+            }
+        }
+        
+        function disconnectWebSocket() {
+            if (websocket) {
+                websocket.close();
+                log('🔌 WebSocket disconnected manually');
+            }
+        }
+        
+        function sendTextMessage() {
+            const messageText = document.getElementById('messageText').value.trim();
+            
+            if (!messageText) {
+                alert('Please enter a message');
+                return;
+            }
+            
+            if (!isConnected) {
+                alert('WebSocket not connected');
+                return;
+            }
+            
+            const message = {
+                message: messageText
+            };
+            
+            try {
+                websocket.send(JSON.stringify(message));
+                log(`📤 Sent text: ${messageText}`);
+                document.getElementById('messageText').value = '';
+            } catch (error) {
+                log(`❌ Failed to send message: ${error.message}`);
+            }
+        }
+        
+        function sendFile(file) {
+            if (!isConnected) {
+                alert('WebSocket not connected');
+                return;
+            }
+            
+            log(`📤 Sending file: ${file.name} (${file.size} bytes)`);
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    websocket.send(event.target.result);
+                    log(`✅ File sent successfully: ${file.name}`);
+                } catch (error) {
+                    log(`❌ Failed to send file: ${error.message}`);
+                }
+            };
+            
+            reader.onerror = function(error) {
+                log(`❌ Failed to read file: ${error.message}`);
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        function displayMessage(data) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            let content = '';
+            
+            if (data.message && data.message.trim()) {
+                content += `<div class="message-content">${escapeHtml(data.message)}</div>`;
+            }
+            
+            if (data.file) {
+                content += `<div class="message-content">📎 <a href="${data.file}" target="_blank" class="file-link">Download File</a></div>`;
+            }
+            
+            if (data.image) {
+                content += `<div class="message-content">🖼️ <a href="${data.image}" target="_blank" class="file-link">View Image</a></div>`;
+            }
+            
+            if (data.audio) {
+                content += `<div class="message-content">🎵 <a href="${data.audio}" target="_blank" class="file-link">Play Audio</a></div>`;
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <strong>${escapeHtml(data.sender || 'Unknown')}</strong> - ${data.timestamp || 'Unknown time'}
+                </div>
+                ${content || '<div class="message-content"><em>Empty message</em></div>'}
+            `;
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendTextMessage();
+            }
+        }
+        
+        function handleDrop(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const fileUpload = document.getElementById('fileUpload');
+            fileUpload.classList.remove('drag-over');
+            
+            const files = event.dataTransfer.files;
+            processFiles(files);
+        }
+        
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const fileUpload = document.getElementById('fileUpload');
+            fileUpload.classList.add('drag-over');
+        }
+        
+        function handleDragLeave(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const fileUpload = document.getElementById('fileUpload');
+            fileUpload.classList.remove('drag-over');
+        }
+        
+        function handleFileSelect(event) {
+            const files = event.target.files;
+            processFiles(files);
+        }
+        
+        function processFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                log(`📁 Selected file: ${file.name} (${file.size} bytes, ${file.type})`);
+                sendFile(file);
+            }
+        }
+        
+        // Initialize
+        log('🚀 WebSocket Chat File Test initialized');
+        log('📝 Instructions:');
+        log('1. Enter your server URL, room ID, and JWT token');
+        log('2. Click Connect to establish WebSocket connection');
+        log('3. Send text messages or upload files');
+        log('4. Watch this log for debugging info');
+    </script>
+</body>
+</html>

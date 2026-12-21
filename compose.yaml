@@ -1,0 +1,71 @@
+services:
+  server:
+    build:
+      context: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-7001}:7001"
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_HOST=db
+      - REDIS_HOST=redis
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - media_volume:/app/media
+      - static_volume:/app/staticfiles
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-inspirit_db}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_HOST_PORT:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-inspirit_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional local stripe CLI listener (only starts when explicitly requested: docker compose --profile dev up)
+  stripe-cli:
+    profiles:
+      - dev
+    image: stripe/stripe-cli:latest
+    command: listen --forward-to http://server:7001/webhooks/stripe/ --skip-verify
+    environment:
+      - STRIPE_API_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_DEVICE_NAME=docker-webhooks
+    depends_on:
+      - server
+    volumes:
+      - stripe-config:/root/.config/stripe
+
+volumes:
+  postgres_data:
+  redis_data:
+  media_volume:
+  static_volume:
+  stripe-config:

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{ heading }}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#F8F2E9;">
+  <!-- Preview text shown in the inbox list -->
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0;">
+    Your Inspirit code is {{ code }}. It expires in {{ minutes }} minutes.
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F8F2E9;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+          <!-- Wordmark -->
+          <tr>
+            <td align="center" style="padding-bottom:24px;">
+              <span style="font-family:Georgia, 'Times New Roman', serif; font-size:28px; color:#4A4744; letter-spacing:1px;">Inspirit</span>
+              <div style="width:40px; height:2px; background-color:#9EAF7C; margin:10px auto 0;"></div>
+            </td>
+          </tr>
+          <!-- Card -->
+          <tr>
+            <td style="background-color:#FFFDF9; border:1px solid #E8DCC8; border-radius:20px; padding:40px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" style="font-family:Georgia, 'Times New Roman', serif; font-size:24px; color:#4A4744; padding-bottom:14px;">
+                    {{ heading }}
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="font-family:Helvetica, Arial, sans-serif; font-size:15px; line-height:24px; color:#8A8580; padding-bottom:28px;">
+                    {{ intro }}
+                  </td>
+                </tr>
+                <!-- Code -->
+                <tr>
+                  <td align="center" style="padding-bottom:28px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="center" style="background-color:#F4EFE3; border:1px dashed #9EAF7C; border-radius:14px; padding:18px 28px;">
+                          <span style="font-family:'Courier New', Courier, monospace; font-size:34px; font-weight:bold; letter-spacing:10px; color:#4A4744;">{{ code }}</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="font-family:Helvetica, Arial, sans-serif; font-size:14px; color:#9EAF7C; font-weight:bold; padding-bottom:24px;">
+                    This code expires in {{ minutes }} minutes
+                  </td>
+                </tr>
+                <tr>
+                  <td style="border-top:1px solid #E8DCC8; padding-top:20px; font-family:Helvetica, Arial, sans-serif; font-size:13px; line-height:21px; color:#8A8580;" align="center">
+                    {{ note }}<br>
+                    Never share this code with anyone. Inspirit will never ask for it.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding-top:24px; font-family:Helvetica, Arial, sans-serif; font-size:12px; line-height:19px; color:#A39E98;">
+              Inspirit &middot; Keeping their memory alive<br>
+              &copy; {{ year }} Inspirit. This is an automated email; please don't reply.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

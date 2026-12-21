@@ -1,0 +1,515 @@
+POST API ENDPOINTS DOCUMENTATION
+=====================================
+
+Base URL: /api/
+
+AUTHENTICATION
+==============
+All endpoints require JWT authentication unless specified otherwise.
+Include in headers: Authorization: Bearer <access_token>
+
+1. POST ENDPOINTS
+=================
+
+1.1 POST LIST VIEW
+------------------
+URL: /api/posts/
+Methods: GET, POST
+Description: List user's posts and create new posts
+
+GET /api/posts/
+--------------
+Purpose: Get all posts created by the current user
+Authentication: Required
+Query Parameters: None
+Request Body: None
+
+Response (200 OK):
+[
+    {
+        "id": 1,
+        "user": {
+            "id": 123,
+            "username": "john_doe",
+            "name": "John Doe"
+        },
+        "content": "This is my first post",
+        "image": "http://localhost:8000/media/posts/image1.jpg",
+        "created_at": "2025-08-19T10:30:00Z",
+        "updated_at": "2025-08-19T10:30:00Z",
+        "react_count": 0,
+        "comment_count": 0,
+        "scheduled_date": null,
+        "scheduled_time": null
+    }
+]
+
+POST /api/posts/
+----------------
+Purpose: Create a new post
+Authentication: Required
+Content-Type: multipart/form-data or application/json
+
+Request Body:
+{
+    "content": "This is my new post content",
+    "image": "<file_upload>",  // optional
+    "scheduled_date": "2025-08-20",  // optional, format: YYYY-MM-DD
+    "scheduled_time": "15:30:00"     // optional, format: HH:MM:SS
+}
+
+Response (201 Created):
+{
+    "id": 2,
+    "user": {
+        "id": 123,
+        "username": "john_doe",
+        "name": "John Doe"
+    },
+    "content": "This is my new post content",
+    "image": "http://localhost:8000/media/posts/image2.jpg",
+    "created_at": "2025-08-19T11:00:00Z",
+    "updated_at": "2025-08-19T11:00:00Z",
+    "react_count": 0,
+    "comment_count": 0,
+    "scheduled_date": null,
+    "scheduled_time": null
+}
+
+Error Response (400 Bad Request):
+{
+    "content": ["This field is required."]
+}
+
+1.2 POST DETAIL VIEW
+--------------------
+URL: /api/posts/<int:pk>/
+Methods: GET, PUT, PATCH, DELETE
+Description: Retrieve, update, or delete a specific post
+
+GET /api/posts/1/
+-----------------
+Purpose: Get details of a specific post (user must own the post)
+Authentication: Required
+Request Body: None
+
+Response (200 OK):
+{
+    "id": 1,
+    "user": {
+        "id": 123,
+        "username": "john_doe",
+        "name": "John Doe"
+    },
+    "content": "This is my first post",
+    "image": "http://localhost:8000/media/posts/image1.jpg",
+    "created_at": "2025-08-19T10:30:00Z",
+    "updated_at": "2025-08-19T10:30:00Z",
+    "react_count": 5,
+    "comment_count": 3,
+    "scheduled_date": null,
+    "scheduled_time": null
+}
+
+Error Response (404 Not Found):
+{
+    "detail": "Not found."
+}
+
+PUT /api/posts/1/
+-----------------
+Purpose: Full update of a post
+Authentication: Required
+Content-Type: application/json or multipart/form-data
+
+Request Body:
+{
+    "content": "Updated post content",
+    "image": "<file_upload>"  // optional
+}
+
+Response (200 OK):
+{
+    "id": 1,
+    "user": {
+        "id": 123,
+        "username": "john_doe",
+        "name": "John Doe"
+    },
+    "content": "Updated post content",
+    "image": "http://localhost:8000/media/posts/updated_image.jpg",
+    "created_at": "2025-08-19T10:30:00Z",
+    "updated_at": "2025-08-19T11:15:00Z",
+    "react_count": 5,
+    "comment_count": 3,
+    "scheduled_date": null,
+    "scheduled_time": null
+}
+
+PATCH /api/posts/1/
+-------------------
+Purpose: Partial update of a post
+Authentication: Required
+Content-Type: application/json
+
+Request Body:
+{
+    "content": "Partially updated content"
+}
+
+Response: Same as PUT (200 OK)
+
+DELETE /api/posts/1/
+--------------------
+Purpose: Delete a post
+Authentication: Required
+Request Body: None
+
+Response (204 No Content): Empty response body
+
+1.3 POST FEED VIEW
+------------------
+URL: /api/posts/feed/
+Methods: GET
+Description: Get posts from user and their friends
+
+GET /api/posts/feed/
+--------------------
+Purpose: Get paginated feed of posts from user and friends
+Authentication: Required
+Query Parameters:
+- page (optional): Page number (default: 1)
+- page_size (optional): Posts per page (default: 20, max: 100)
+
+Example: GET /api/posts/feed/?page=2&page_size=10
+
+Response (200 OK):
+{
+    "posts": [
+        {
+            "id": 15,
+            "user": {
+                "id": 456,
+                "username": "jane_smith",
+                "name": "Jane Smith"
+            },
+            "content": "Post from my friend",
+            "image": "http://localhost:8000/media/posts/friend_post.jpg",
+            "created_at": "2025-08-19T12:00:00Z",
+            "updated_at": "2025-08-19T12:00:00Z",
+            "react_count": 8,
+            "comment_count": 2,
+            "scheduled_date": null,
+            "scheduled_time": null
+        }
+    ],
+    "pagination": {
+        "current_page": 2,
+        "total_pages": 5,
+        "total_posts": 87,
+        "has_next": true,
+        "has_previous": true,
+        "page_size": 10
+    }
+}
+
+1.4 POST LIKE VIEW
+------------------
+URL: /api/posts/<int:pk>/like/
+Methods: POST
+Description: Like a post
+
+POST /api/posts/1/like/
+-----------------------
+Purpose: Like a specific post
+Authentication: Required
+Request Body: None
+
+Response (200 OK):
+{
+    "status": "liked"
+}
+
+Response if already liked (200 OK):
+{
+    "status": "already liked"
+}
+
+Error Response (404 Not Found):
+{
+    "detail": "Not found."
+}
+
+1.5 POST UNLIKE VIEW
+--------------------
+URL: /api/posts/<int:pk>/unlike/
+Methods: POST
+Description: Unlike a post
+
+POST /api/posts/1/unlike/
+-------------------------
+Purpose: Unlike a specific post
+Authentication: Required
+Request Body: None
+
+Response (200 OK):
+{
+    "status": "unliked"
+}
+
+Response if not liked (200 OK):
+{
+    "status": "not liked"
+}
+
+2. SCHEDULED POST ENDPOINTS
+===========================
+
+2.1 SCHEDULED POST LIST VIEW
+----------------------------
+URL: /api/scheduled-posts/
+Methods: GET, POST
+Description: List and create scheduled posts
+
+GET /api/scheduled-posts/
+-------------------------
+Purpose: Get all scheduled posts for the current user
+Authentication: Required
+Request Body: None
+
+Response (200 OK):
+[
+    {
+        "id": 5,
+        "user": {
+            "id": 123,
+            "username": "john_doe",
+            "name": "John Doe"
+        },
+        "content": "This post will be published later",
+        "image": null,
+        "scheduled_date": "2025-08-25",
+        "scheduled_time": "14:30:00",
+        "created_at": "2025-08-19T10:30:00Z",
+        "updated_at": "2025-08-19T10:30:00Z"
+    }
+]
+
+POST /api/scheduled-posts/
+--------------------------
+Purpose: Create a new scheduled post
+Authentication: Required
+Content-Type: application/json or multipart/form-data
+
+Request Body:
+{
+    "content": "This will be posted tomorrow",
+    "image": "<file_upload>",  // optional
+    "scheduled_date": "2025-08-20",  // required
+    "scheduled_time": "15:30:00"     // required
+}
+
+Response (201 Created):
+{
+    "id": 6,
+    "user": {
+        "id": 123,
+        "username": "john_doe",
+        "name": "John Doe"
+    },
+    "content": "This will be posted tomorrow",
+    "image": "http://localhost:8000/media/posts/scheduled_image.jpg",
+    "scheduled_date": "2025-08-20",
+    "scheduled_time": "15:30:00",
+    "created_at": "2025-08-19T11:30:00Z",
+    "updated_at": "2025-08-19T11:30:00Z"
+}
+
+2.2 SCHEDULED POST DETAIL VIEW
+------------------------------
+URL: /api/scheduled-posts/<int:pk>/
+Methods: GET, PUT, PATCH, DELETE
+Description: Manage specific scheduled posts
+
+Operations: Same as regular posts but only for scheduled posts
+
+3. COMMENT ENDPOINTS
+====================
+
+3.1 COMMENT LIST VIEW
+---------------------
+URL: /api/comments/
+Methods: GET, POST
+Description: List and create comments
+
+GET /api/comments/
+------------------
+Purpose: Get all comments created by the current user
+Authentication: Required
+Request Body: None
+
+Response (200 OK):
+[
+    {
+        "id": 1,
+        "user": {
+            "id": 123,
+            "username": "john_doe",
+            "name": "John Doe"
+        },
+        "post": 5,
+        "content": "This is a great post!",
+        "created_at": "2025-08-19T10:45:00Z",
+        "updated_at": "2025-08-19T10:45:00Z",
+        "react_count": 2
+    }
+]
+
+POST /api/comments/
+-------------------
+Purpose: Create a new comment
+Authentication: Required
+Content-Type: application/json
+
+Request Body:
+{
+    "post": 5,
+    "content": "This is my comment on the post"
+}
+
+Response (201 Created):
+{
+    "id": 2,
+    "user": {
+        "id": 123,
+        "username": "john_doe",
+        "name": "John Doe"
+    },
+    "post": 5,
+    "content": "This is my comment on the post",
+    "created_at": "2025-08-19T11:45:00Z",
+    "updated_at": "2025-08-19T11:45:00Z",
+    "react_count": 0
+}
+
+3.2 COMMENT DETAIL VIEW
+-----------------------
+URL: /api/comments/<int:pk>/
+Methods: GET, PUT, PATCH, DELETE
+Description: Manage specific comments
+
+Operations: Similar to posts but for comments
+
+3.3 COMMENT LIKE/UNLIKE VIEWS
+-----------------------------
+URL: /api/comments/<int:pk>/like/
+URL: /api/comments/<int:pk>/unlike/
+Methods: POST
+Description: Like/unlike comments
+
+Same format as post like/unlike endpoints
+
+4. REPORT ENDPOINTS
+===================
+
+4.1 REPORT LIST VIEW
+--------------------
+URL: /api/reports/
+Methods: GET, POST
+Description: List and create reports
+
+GET /api/reports/
+-----------------
+Purpose: List reports (Admin: all reports, User: own reports)
+Authentication: Required (Admin for listing all)
+Request Body: None
+
+Response (200 OK):
+[
+    {
+        "id": 1,
+        "reporter": {
+            "id": 123,
+            "username": "john_doe",
+            "name": "John Doe"
+        },
+        "content_type": "post",
+        "object_id": 5,
+        "reason": "spam",
+        "description": "This post contains spam content",
+        "status": "pending",
+        "created_at": "2025-08-19T09:30:00Z"
+    }
+]
+
+POST /api/reports/
+------------------
+Purpose: Create a new report
+Authentication: Required
+Content-Type: application/json
+
+Request Body:
+{
+    "content_type": "post",  // or "comment"
+    "object_id": 5,
+    "reason": "spam",        // spam, harassment, inappropriate, etc.
+    "description": "Detailed description of the issue"
+}
+
+Response (201 Created):
+{
+    "id": 2,
+    "reporter": {
+        "id": 123,
+        "username": "john_doe",
+        "name": "John Doe"
+    },
+    "content_type": "post",
+    "object_id": 5,
+    "reason": "spam",
+    "description": "Detailed description of the issue",
+    "status": "pending",
+    "created_at": "2025-08-19T12:30:00Z"
+}
+
+ERROR RESPONSES
+===============
+
+400 Bad Request:
+{
+    "field_name": ["Error message for this field"]
+}
+
+401 Unauthorized:
+{
+    "detail": "Authentication credentials were not provided."
+}
+
+403 Forbidden:
+{
+    "detail": "You do not have permission to perform this action."
+}
+
+404 Not Found:
+{
+    "detail": "Not found."
+}
+
+500 Internal Server Error:
+{
+    "detail": "A server error occurred."
+}
+
+NOTES
+=====
+
+1. All timestamps are in ISO 8601 format (UTC)
+2. File uploads should use multipart/form-data
+3. Image fields return full URLs when present, null when not
+4. React counts and comment counts are automatically maintained
+5. Users can only modify their own posts and comments
+6. The feed endpoint shows posts from user and friends only
+7. Pagination is available on the feed endpoint
+8. Scheduled posts require both date and time
+9. Reports can be made on posts or comments
+10. Admin users have additional permissions for viewing all reports

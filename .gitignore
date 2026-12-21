@@ -1,0 +1,40 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & secrets
+.env
+.env.local
+secrets/
+
+# Database
+*.sqlite3
+*.db
+
+# Static & media files
+staticfiles/
+media/
+
+# Logs
+*.log
+stripe_webhooks.log
+
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Docker
+.docker/
+
+# Virtual environments
+venv/
+.venv/
+
+# Redis dump
+dump.rdb
+
+# Database backups
+*.sqlite3.bak*
+.venv-win/

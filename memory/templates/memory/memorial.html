@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In loving memory of {{ person.full_name }}</title>
+    {% with summary=person.description|default:"A memorial page on Inspirit."|truncatechars:200 %}
+    <meta name="description" content="{{ summary }}">
+    <meta property="og:type" content="profile">
+    <meta property="og:site_name" content="Inspirit">
+    <meta property="og:title" content="In loving memory of {{ person.full_name }}">
+    <meta property="og:description" content="{{ summary }}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% if picture %}<meta property="og:image" content="{{ picture }}">{% endif %}
+    <meta name="twitter:card" content="{% if picture %}summary_large_image{% else %}summary{% endif %}">
+    <meta name="twitter:title" content="In loving memory of {{ person.full_name }}">
+    <meta name="twitter:description" content="{{ summary }}">
+    {% if picture %}<meta name="twitter:image" content="{{ picture }}">{% endif %}
+    {% endwith %}
+    <style>
+        :root { --bg: #F8F2E9; --card: #FFFDF9; --text: #4A4744; --muted: #8A8580; --accent: #9EAF7C; --line: #E8DCC8; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+            font-family: Georgia, 'Times New Roman', serif;
+            display: flex; justify-content: center; padding: 32px 16px;
+        }
+        .card { align-self: flex-start;
+            width: 100%; max-width: 560px; background: var(--card); border: 1px solid var(--line);
+            border-radius: 20px; padding: 40px 28px; text-align: center;
+        }
+        .label { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin: 0 0 24px; }
+        .photo {
+            width: 180px; height: 180px; border-radius: 50%; object-fit: cover;
+            border: 4px solid var(--line); background: var(--line);
+        }
+        .initial {
+            width: 180px; height: 180px; border-radius: 50%; margin: 0 auto; background: var(--line);
+            display: flex; align-items: center; justify-content: center; font-size: 64px; color: var(--muted);
+        }
+        h1 { font-size: 30px; font-weight: normal; margin: 24px 0 8px; color: var(--accent); }
+        .dates { color: var(--muted); font-size: 17px; margin: 0; }
+        .divider { width: 60px; height: 1px; background: var(--line); margin: 28px auto; }
+        .story { font-size: 17px; line-height: 1.7; white-space: pre-line; text-align: left; margin: 0; }
+        .footer { margin-top: 36px; font-size: 13px; color: var(--muted); }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <p class="label">In loving memory</p>
+        {% if picture %}
+            <img class="photo" src="{{ picture }}" alt="{{ person.full_name }}">
+        {% else %}
+            <div class="initial">{{ person.full_name|slice:":1" }}</div>
+        {% endif %}
+        <h1>{{ person.full_name }}</h1>
+        {% if person.date_of_birth or person.date_of_death %}
+        <p class="dates">
+            {% if person.date_of_birth %}{{ person.date_of_birth|date:"F j, Y" }}{% endif %}
+            {% if person.date_of_birth and person.date_of_death %} &ndash; {% endif %}
+            {% if person.date_of_death %}{{ person.date_of_death|date:"F j, Y" }}{% endif %}
+        </p>
+        {% endif %}
+        {% if person.description %}
+        <div class="divider"></div>
+        <p class="story">{{ person.description }}</p>
+        {% endif %}
+        <p class="footer">Shared with Inspirit</p>
+    </main>
+</body>
+</html>
