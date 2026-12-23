@@ -24,7 +24,8 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.throttling import ScopedRateThrottle
 from .access import users_who_blocked
 from .social_auth import (
-    SocialAuthError, user_for_claims, verify_apple_token, verify_google_token,
+    SocialAuthError, fill_profile_from_google, user_for_claims,
+    verify_apple_token, verify_google_token,
 )
 from subscriptions.access import is_subscribed
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
@@ -695,6 +696,9 @@ class _SocialLoginView(APIView):
     def name(self, request, claims):
         return None
 
+    def fill_profile(self, user, claims):
+        """Hook: pre-fill the profile from the provider's claims."""
+
     def post(self, request):
         try:
             claims = self.claims(request)
@@ -703,6 +707,7 @@ class _SocialLoginView(APIView):
             )
         except SocialAuthError as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        self.fill_profile(user, claims)
         message = 'Account created successfully' if created else 'Login successful'
         return Response(auth_response(user, message), status=status.HTTP_200_OK)
 
@@ -716,6 +721,9 @@ class GoogleLoginView(_SocialLoginView):
 
     def name(self, request, claims):
         return claims.get('name')
+
+    def fill_profile(self, user, claims):
+        fill_profile_from_google(user, claims)
 
 
 class AppleLoginView(_SocialLoginView):

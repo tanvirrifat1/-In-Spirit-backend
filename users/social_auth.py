@@ -6,9 +6,16 @@ audience and expiry, then trust only the claims inside it.
 """
 import hashlib
 import hmac
+import io
+import logging
+import re
+import secrets
+import urllib.request
+from urllib.parse import urlparse
 
 import jwt
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import transaction
 
 from .models import User
@@ -21,6 +28,9 @@ APPLE_ISSUER = 'https://appleid.apple.com'
 # PyJWKClient caches the downloaded keys, so keep one per provider.
 _google_keys = jwt.PyJWKClient(GOOGLE_KEYS_URL, cache_keys=True, lifespan=3600)
 _apple_keys = jwt.PyJWKClient(APPLE_KEYS_URL, cache_keys=True, lifespan=3600)
+
+
+logger = logging.getLogger(__name__)
 
 
 class SocialAuthError(Exception):
@@ -109,3 +119,59 @@ def user_for_claims(provider_field, claims, name=None):
         user.name = name[:150]
     user.save()
     return user, created
+
+
+MAX_PHOTO_BYTES = 3 * 1024 * 1024
+
+
+def _unique_username(user, email):
+    base = re.sub(r'[^a-z0-9_.]', '', (email or '').split('@')[0].lower())[:20] or 'user'
+    candidate = base
+    while User.objects.filter(username__iexact=candidate).exclude(pk=user.pk).exists():
+        candidate = f'{base}{secrets.randbelow(10000):04d}'
+    return candidate
+
+
+def _google_photo(url):
+    """Downloads the Google profile picture. Only https links on Google's own
+    image hosts are fetched, so a token can't make us request other servers.
+    Returns JPEG/PNG bytes or None."""
+    parsed = urlparse(url or '')
+    host = parsed.hostname or ''
+    if parsed.scheme != 'https' or not (
+        host == 'googleusercontent.com' or host.endswith('.googleusercontent.com')
+    ):
+        return None
+    # Google serves a small avatar by default (=s96-c); ask for a bigger one.
+    url = re.sub(r'=s\d+(-c)?$', '=s400-c', url)
+    try:
+        with urllib.request.urlopen(url, timeout=6) as res:
+            data = res.read(MAX_PHOTO_BYTES + 1)
+        if not data or len(data) > MAX_PHOTO_BYTES:
+            return None
+        from PIL import Image
+        Image.open(io.BytesIO(data)).verify()
+        return data
+    except Exception:
+        logger.warning('Could not download the Google profile picture', exc_info=True)
+        return None
+
+
+def fill_profile_from_google(user, claims):
+    """Gives a Google sign-in a ready profile: name, a username made from the
+    email, and the Google picture. Only empty fields are filled, so nothing
+    the user set themselves is overwritten."""
+    changed = []
+    if not user.name:
+        user.name = (claims.get('name') or (user.email or '').split('@')[0])[:150]
+        changed.append('name')
+    if not user.username:
+        user.username = _unique_username(user, user.email)
+        changed.append('username')
+    if not user.profile_photo:
+        photo = _google_photo(claims.get('picture'))
+        if photo:
+            user.profile_photo.save(f'google_{user.pk}.jpg', ContentFile(photo), save=False)
+            changed.append('profile_photo')
+    if changed:
+        user.save(update_fields=changed)
