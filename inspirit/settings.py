@@ -306,6 +306,9 @@ GOOGLE_CLIENT_IDS = [c.strip() for c in os.getenv('GOOGLE_CLIENT_IDS', ','.join(
     '48862529601-7tujlh0vd227vlsvjuv0vlg3kmk54sea.apps.googleusercontent.com',  # iOS
     '48862529601-i3vl8umusuuuifg5srtbanpb9q8n56nq.apps.googleusercontent.com',  # Android
     '48862529601-2jh49vb7lcbggqchgb98gi12b29f0vo3.apps.googleusercontent.com',  # web
+    # "In-Spirit" Google Cloud project (681905327240).
+    '681905327240-g2vll28c0o7oeggjpmgksk11d80cubhj.apps.googleusercontent.com',  # Android
+    '681905327240-cetjkgn62mmttmbtagjf2u0m9s2k7oqt.apps.googleusercontent.com',  # web (serverClientId in the app)
 ])).split(',') if c.strip()]
 # Apple: the iOS bundle ID (plus a Services ID if web/Android sign-in is added).
 APPLE_CLIENT_IDS = [c.strip() for c in os.getenv(
